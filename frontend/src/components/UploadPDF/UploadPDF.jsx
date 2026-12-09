@@ -17,11 +17,17 @@ function UploadPDF({ setPdfUploaded }) {
 
     if (file.type !== "application/pdf") {
       toast.error("Please select a valid PDF file");
+      e.target.value = "";
       return;
     }
 
     setFileName(file.name);
     setLoading(true);
+
+    // Show processing notification
+    const toastId = toast.loading(
+      `📄 ${file.name} - Please wait while your PDF is processing...`
+    );
 
     try {
       const formData = new FormData();
@@ -35,17 +41,42 @@ function UploadPDF({ setPdfUploaded }) {
 
       console.log("Upload response:", response.data);
 
-      toast.success("PDF uploaded successfully!");
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "PDF upload failed"
+        );
+      }
+
       setPdfUploaded(true);
 
-    } catch (err) {
-      console.error("PDF Upload Error:", err.response?.data || err.message);
+      // Update processing notification to success
+      toast.update(toastId, {
+        render: "✅ PDF uploaded successfully! You can now ask questions.",
+        type: "success",
+        isLoading: false,
+        autoClose: 3000,
+        closeOnClick: true,
+      });
 
-      toast.error(
-        err.response?.data?.message || "PDF upload failed. Please try again."
+    } catch (err) {
+      console.error(
+        "PDF Upload Error:",
+        err.response?.data || err.message
       );
 
       setPdfUploaded(false);
+
+      // Update notification to error
+      toast.update(toastId, {
+        render:
+          err.response?.data?.message ||
+          err.message ||
+          "PDF upload failed. Please try again.",
+        type: "error",
+        isLoading: false,
+        autoClose: 4000,
+        closeOnClick: true,
+      });
 
     } finally {
       setLoading(false);
@@ -71,7 +102,9 @@ function UploadPDF({ setPdfUploaded }) {
         <p className="file-name">📄 {fileName}</p>
       )}
 
-      {loading && <p>Please wait while your PDF is processing...</p>}
+      {loading && (
+        <p>Please wait while your PDF is processing...</p>
+      )}
     </div>
   );
 }
