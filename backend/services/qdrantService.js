@@ -1,59 +1,60 @@
+
 const { QdrantClient } = require("@qdrant/js-client-rest");
+
+const COLLECTION_NAME =
+    process.env.QDRANT_COLLECTION || "pdf-docs";
 
 const qdrant = new QdrantClient({
     url: process.env.QDRANT_URL,
     apiKey: process.env.QDRANT_API_KEY,
+    timeout: 30000,
+    checkCompatibility: false,
 });
 
-const COLLECTION_NAME = "pdf-docs";
-async function createCollection() 
-{
+async function createCollection() {
     try {
-        await qdrant.createCollection(COLLECTION_NAME, {
-            vectors: {
-                size: 3072,
-                distance: "Cosine",
-            },
-        });
+        const result = await qdrant.getCollections();
 
-        console.log("✅ Collection Created");
+        const exists = result.collections.some(
+            collection => collection.name === COLLECTION_NAME
+        );
 
+        if (!exists) {
+            await qdrant.createCollection(COLLECTION_NAME, {
+                vectors: {
+                    size: 3072,
+                    distance: "Cosine",
+                },
+            });
+
+            console.log("QDRANT: Collection created");
+        } else {
+            console.log("QDRANT: Collection already exists");
+        }
     } catch (error) {
-        console.log("ℹ️ Collection already exists");
-    }
-}
-
-async function insertPoints(points) {
-    try {
-        console.log("QDRANT: Insertion started");
-        console.log("QDRANT URL:", process.env.QDRANT_URL);
-        console.log("TOTAL POINTS:", points.length);
-        console.log("VECTOR SIZE:", points[0]?.vector?.length);
-
-        await qdrant.upsert(COLLECTION_NAME, {
-            points,
-            wait: true
-        });
-
-        console.log("QDRANT: Insertion successful");
-
-    } catch (error) {
-        console.error("QDRANT INSERT ERROR:", error);
-        console.error("QDRANT MESSAGE:", error.message);
-        console.error("QDRANT CAUSE:", error.cause);
-        console.error("QDRANT CODE:", error.cause?.code);
-
+        console.error("QDRANT CONNECTION ERROR:", error);
         throw error;
     }
 }
 
+async function insertPoints(points) {
+    if (!points || points.length === 0) {
+        throw new Error("No points to insert");
+    }
+
+    await qdrant.upsert(COLLECTION_NAME, {
+        points,
+        wait: true,
+    });
+
+    console.log("QDRANT: Insertion successful");
+}
+
 async function searchPoints(vector) {
-    const result = await qdrant.search(COLLECTION_NAME, {
+    return await qdrant.search(COLLECTION_NAME, {
         vector,
         limit: 3,
     });
-
-    return result;
 }
 
 module.exports = {
