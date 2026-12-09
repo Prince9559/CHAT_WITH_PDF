@@ -12,7 +12,6 @@ function UploadPDF({ setPdfUploaded }) {
 
   async function handleFile(e) {
     const file = e.target.files[0];
-
     if (!file) return;
 
     if (file.type !== "application/pdf") {
@@ -24,7 +23,6 @@ function UploadPDF({ setPdfUploaded }) {
     setFileName(file.name);
     setLoading(true);
 
-    // Show processing notification
     const toastId = toast.loading(
       `📄 ${file.name} - Please wait while your PDF is processing...`
     );
@@ -39,44 +37,32 @@ function UploadPDF({ setPdfUploaded }) {
         { timeout: 300000 }
       );
 
-      console.log("Upload response:", response.data);
-
       if (!response.data.success) {
-        throw new Error(
-          response.data.message || "PDF upload failed"
-        );
+        throw new Error(response.data.message || "PDF upload failed");
       }
 
-      setPdfUploaded(true);
-
-      // Update processing notification to success
       toast.update(toastId, {
-        render: "✅ PDF uploaded successfully! You can now ask questions.",
+        render: "PDF uploaded successfully!",
         type: "success",
         isLoading: false,
         autoClose: 3000,
-        closeOnClick: true,
+        closeOnClick: true
       });
 
+      setPdfUploaded(true);
+
     } catch (err) {
-      console.error(
-        "PDF Upload Error:",
-        err.response?.data || err.message
-      );
+      console.error("PDF Upload Error:", err.response?.data || err.message);
 
-      setPdfUploaded(false);
-
-      // Update notification to error
       toast.update(toastId, {
-        render:
-          err.response?.data?.message ||
-          err.message ||
-          "PDF upload failed. Please try again.",
+        render: err.response?.data?.message || err.message || "PDF upload failed. Please try again.",
         type: "error",
         isLoading: false,
         autoClose: 4000,
-        closeOnClick: true,
+        closeOnClick: true
       });
+
+      setPdfUploaded(false);
 
     } finally {
       setLoading(false);
@@ -100,10 +86,6 @@ function UploadPDF({ setPdfUploaded }) {
 
       {fileName && (
         <p className="file-name">📄 {fileName}</p>
-      )}
-
-      {loading && (
-        <p>Please wait while your PDF is processing...</p>
       )}
     </div>
   );
