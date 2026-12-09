@@ -1,3 +1,4 @@
+
 import "./Chat.css";
 import axios from "axios";
 import { useState, useRef, useEffect } from "react";
@@ -8,7 +9,6 @@ import Loader from "../Loader/Loader";
 const API = "https://chat-with-pdf-t5h4.onrender.com/api";
 
 function Chat({ pdfUploaded }) {
-
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -22,30 +22,35 @@ function Chat({ pdfUploaded }) {
     }, [messages, loading]);
 
     async function askQuestion() {
-
         if (!pdfUploaded) {
             toast.warning("📄 Please upload a PDF first");
             return;
         }
 
-        if (!question.trim()) 
-        {
+        if (!question.trim()) {
             toast.warning("⚠️ Please enter a question");
             return;
         }
 
+        if (loading) return;
+
+        const currentQuestion = question.trim();
+
         const userMessage = {
             sender: "user",
-            text: question
+            text: currentQuestion
         };
 
         setMessages(prev => [...prev, userMessage]);
+
+        // Clear input immediately after sending
+        setQuestion("");
+
         setLoading(true);
 
         try {
-
             const { data } = await axios.post(`${API}/ask`, {
-                question
+                question: currentQuestion
             });
 
             setMessages(prev => [
@@ -56,14 +61,12 @@ function Chat({ pdfUploaded }) {
                 }
             ]);
 
-            setQuestion("");
-
-        } catch (err) 
-        {
+        } catch (err) {
             console.error(err);
             toast.error("❌ Something went wrong");
 
-            setMessages(prev => [...prev,
+            setMessages(prev => [
+                ...prev,
                 {
                     sender: "ai",
                     text: "Something went wrong."
@@ -71,11 +74,8 @@ function Chat({ pdfUploaded }) {
             ]);
 
         } finally {
-
             setLoading(false);
-
         }
-
     }
 
     return (
@@ -83,7 +83,11 @@ function Chat({ pdfUploaded }) {
             <div className="chat-box">
 
                 {messages.map((msg, index) => (
-                    <Message key={index} sender={msg.sender}text={msg.text}/>
+                    <Message
+                        key={index}
+                        sender={msg.sender}
+                        text={msg.text}
+                    />
                 ))}
 
                 {loading && <Loader />}
@@ -92,21 +96,27 @@ function Chat({ pdfUploaded }) {
             </div>
 
             <div className="chat-input">
-                <input type="text" placeholder="Ask anything from your PDF..." value={question}onChange={(e) => setQuestion(e.target.value)}
+                <input
+                    type="text"
+                    placeholder="Ask anything from your PDF..."
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter") 
-                        {
+                        if (e.key === "Enter") {
                             askQuestion();
                         }
                     }}
-                    disabled={!pdfUploaded}/>
+                    disabled={!pdfUploaded || loading}
+                />
 
-                <button onClick={askQuestion}disabled={!pdfUploaded || loading}>
+                <button
+                    onClick={askQuestion}
+                    disabled={!pdfUploaded || loading}
+                >
                     {loading ? "Sending..." : pdfUploaded ? "Send" : "Upload PDF First"}
                 </button>
 
             </div>
-
         </div>
     );
 }
